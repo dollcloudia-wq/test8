@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>ChatEED</title>
+<link rel="icon" href="assets/logo icon.png" />
+<link rel="stylesheet" href="style.css" />
+<script src="/socket.io/socket.io.js" defer></script>
+</head>
+<body>
+
+<!-- ============ INTRODUCTION ANIMÉE ============ -->
+<div id="intro-screen">
+  <div class="intro-logo-wrap"><img src="assets/logo.png" alt="Chat EED" /></div>
+  <div class="intro-org-name">EGLISE EVANGELIQUE DIMENSIONNELLE</div>
+  <div class="intro-app-name">CHATEED</div>
+</div>
+
+<!-- ============ AUTHENTIFICATION ============ -->
+<div id="auth-screen" class="hidden">
+  <div class="auth-card">
+    <img src="assets/logo.png" class="auth-logo" alt="Chat EED" />
+
+    <!-- Connexion -->
+    <div id="login-form">
+      <div class="auth-title">Connexion</div>
+      <div class="auth-subtitle">Accédez à votre espace Chat EGLISE EVANGELIQUE DIMENSIONNELLE</div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="login-email" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>Mot de passe</label>
+        <input type="password" id="login-password" autocomplete="current-password" />
+      </div>
+      <div class="auth-forgot"><button id="show-forgot">Mot de passe oublié ?</button></div>
+      <div class="field-error" id="login-error"></div>
+      <button class="btn-primary" id="login-submit">Se connecter</button>
+      <div class="divider">ou</div>
+      <button class="btn-google" id="google-login-btn">Continuer avec Google</button>
+      <div class="auth-switch">Pas encore de compte ? <button id="show-register">Créer un compte</button></div>
+    </div>
+
+    <!-- Inscription -->
+    <div id="register-form" class="hidden">
+      <div class="auth-title">Créer un compte</div>
+      <div class="auth-subtitle">Rejoignez ChatEED</div>
+      <div class="auth-subtitle">EGLISE EVANGELIQUE DIMENSIONNELLE</div>
+      <div class="field"><label>Nom complet</label><input type="text" id="reg-fullname" /></div>
+      <div class="field"><label>Nom d'utilisateur</label><input type="text" id="reg-username" placeholder="@jean123" /></div>
+      <div class="field"><label>Email</label><input type="email" id="reg-email" /></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="reg-password" /></div>
+      <div class="field"><label>Confirmer le mot de passe</label><input type="password" id="reg-confirm" /></div>
+      <div class="field-error" id="register-error"></div>
+      <button class="btn-primary" id="register-submit">Créer mon compte</button>
+      <div class="divider">ou</div>
+      <button class="btn-google" id="google-register-btn">Continuer avec Google</button>
+      <div class="auth-switch">Déjà un compte ? <button id="show-login">Se connecter</button></div>
+    </div>
+
+    <!-- Mot de passe oublié -->
+    <div id="forgot-form" class="hidden">
+      <div class="auth-title">Mot de passe oublié</div>
+      <div class="auth-subtitle">Un lien de réinitialisation vous sera envoyé par email</div>
+      <div class="field"><label>Email</label><input type="email" id="forgot-email" /></div>
+      <div class="field-error" id="forgot-error"></div>
+      <button class="btn-primary" id="forgot-submit">Envoyer le lien</button>
+      <div class="auth-switch"><button id="back-to-login">Retour à la connexion</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APPLICATION PRINCIPALE ============ -->
+<div id="app-screen" class="hidden">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <img src="assets/logo.png" class="logo-sm" alt="" />
+      <span class="brand">ChatEED</span>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="new-group-btn" title="Nouveau groupe">👥</button>
+      <button class="icon-btn" id="settings-btn" title="Paramètres">⚙️</button>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="Rechercher @nomutilisateur..." />
+    </div>
+    <div id="search-results" class="search-results hidden"></div>
+    <div id="conv-list" class="conv-list"></div>
+  </div>
+
+  <!-- CONVERSATION -->
+  <div class="conversation-panel">
+    <div id="no-conversation" class="no-conversation">
+      <img src="assets/logo.png" alt="" />
+      <p>Sélectionnez une conversation ou recherchez un utilisateur avec @ pour commencer.</p>
+    </div>
+
+    <div id="active-conversation" class="hidden" style="display:flex; flex-direction:column; height:100%;">
+      <div class="conv-header">
+        <button class="icon-btn back-btn" id="back-to-list">←</button>
+        <div class="avatar" id="conv-header-avatar"></div>
+        <div>
+          <div class="peer-name" id="conv-header-name"></div>
+          <div class="peer-status" id="conv-header-status"></div>
+        </div>
+        <div class="spacer"></div>
+        <button class="icon-btn" id="conv-search-btn" title="Rechercher dans la conversation">🔎</button>
+        <button class="icon-btn" id="conv-info-btn" title="Infos">ℹ️</button>
+      </div>
+
+      <div class="messages-area" id="messages-area"></div>
+      <div class="typing-indicator" id="typing-indicator"></div>
+
+      <div class="composer">
+        <button class="icon-btn" id="attach-btn" title="Joindre un fichier">📎</button>
+        <input type="file" id="file-input" class="hidden" />
+        <textarea id="message-input" rows="1" placeholder="Écrivez un message..."></textarea>
+
+        <div class="recording-bar" id="recording-bar">
+          <span class="rec-dot"></span>
+          <span id="recording-time">0:00</span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="icon-btn" id="cancel-recording">✕</button>
+        </div>
+
+        <button class="icon-btn" id="mic-btn" title="Message vocal">🎤</button>
+        <button class="send-btn" id="send-btn" title="Envoyer">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script src="main.js"></script>
+</body>
+</html>
